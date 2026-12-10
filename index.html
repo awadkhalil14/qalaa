@@ -40,7 +40,7 @@
   #ordBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(114px + env(safe-area-inset-bottom));
     display:none;align-items:center;gap:7px;z-index:6}
   #ordBar.on{display:flex}
-  #ordBar button{height:40px;padding:0 12px;border-radius:12px;border:1.5px solid rgba(227,180,78,.5);
+  #ordBar button{height:40px;padding:0 10px;border-radius:12px;border:1.5px solid rgba(227,180,78,.5);
     background:rgba(26,19,13,.9);color:#f6dd9a;font-family:inherit;font-size:12.5px;font-weight:700;
     box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer;display:flex;align-items:center;gap:5px}
   #ordBar button:active{transform:scale(.95);background:rgba(60,44,28,.95)}
@@ -129,12 +129,6 @@
     background:rgba(60,44,30,.9);border:1.5px solid rgba(227,180,78,.35)}
   .ghost:active{transform:scale(.97)}
 </style>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#c8913f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -154,7 +148,7 @@
     <button class="big" id="recClose">تمام</button>
   </div>
 </div>
-<div id="ordBar"><span class="cnt" id="ordN">٠</span><button id="ordAll">حدد الكل</button><button id="ordHold">وقوف</button><button id="ordClear">إلغاء</button></div>
+<div id="ordBar"><span class="cnt" id="ordN">٠</span><button id="ordAll">الكل</button><button id="ordSortie">مطاردة</button><button id="ordHold">وقوف</button><button id="ordClear">إلغاء</button></div>
 <div id="zoom"><button class="zbtn" id="xrayBtn" aria-label="إخفاء المباني العالية">
   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#f6dd9a" stroke-width="1.9"
        stroke-linecap="round" stroke-linejoin="round">
@@ -211,7 +205,7 @@
       <div><b>شوف</b><span>الخريطة المصغرة فوق على اليمين — دوس عليها تروح للمكان فورًا.</span></div>
       <div><b>اتاجر</b><span>ابني السوق وافتحه من زرار «سوق» عشان تشتري وتبيع، والقوافل بتغيّر الأسعار.</span></div>
       <div><b>دافع</b><span>الجيش بيدافع لوحده (دفاع تلقائي): الرماة يطلعوا الأبراج والمشاة يهجموا. الوالي بيحارب معاهم بنفسه.</span></div>
-      <div><b>تحكّم</b><span>دوس على جندي أو على الوالي وحدده، وبعدين أمره (تحرك/هجوم/وقوف/حراسة). أمرك بيسري على الوحدة دي، وأول ما يخلص بترجع للدفاع التلقائي لوحدها.</span></div>
+      <div><b>تحكّم</b><span>دوس على جندي أو على الوالي وحدده، وبعدين أمره (تحرك/هجوم/مطاردة/وقوف/حراسة). أمرك بيسري على الوحدة دي، وأول ما يخلص بترجع تقف مكانها وتضرب اللي في مداها.</span></div>
       <div><b>اصمد</b><span>الموجات بتيجي على القلعة. لو القلعة وقعت أو الوالي مات، الجولة تخلص.</span></div>
     </div>
     <button class="big" id="introGo">يلا نبدأ</button>
@@ -923,24 +917,42 @@ function updateUnits(dt){
       }
       continue;
     }
-    /* مفيش عدو في المدى: الجندي يطلع بره السور ويجري ورا العدو بنفسه،
-       ولما الخطر يخلص يرجع لموقعه في الحوش لوحده */
-    var chasing = false;
+    /* أمر «مطاردة»: يخرج بره السور ويجري ورا العدو، ويرجع لموقعه لما الخطر يخلص */
+    if(u.ord && u.ord.kind === 'sortie' && u.kind !== 'knight') u.ord = null;
+    if(u.ord && u.ord.kind === 'sortie'){
+      var ch = pfChaseTarget(u, 30);
+      if(ch){ u.tx = ch.i; u.ty = ch.j; }
+      else {
+        var hm = u.home || { i: 14.5, j: 14.5 };
+        if(Math.hypot(hm.i - u.i, hm.j - u.j) < 0.55){ u.ord = null; u.tx = u.i; u.ty = u.j; }
+        else { u.tx = hm.i; u.ty = hm.j; }
+      }
+    }
+    /* مفيش حركة تلقائية خالص: الوحدة واقفة مكانها وبتضرب بس اللي في مداها.
+       المشاة (غير الرماة) هما الوحيدين اللي بيتقدموا، وبس لو العدو دخل الحوش */
     if(!u.ord || u.ord.auto){
-      var ch = pfChaseTarget(u, 26);
-      if(ch){ u.tx = ch.i; u.ty = ch.j; chasing = true; }
-      else if(!insideCastle(u.i, u.j)){ var hm0 = u.home || { i: 14.5, j: 14.5 }; u.tx = hm0.i; u.ty = hm0.j; }
-      else if(u.ord && u.ord.auto) u.ord = null;
+      if(u.ord && u.ord.auto) u.ord = null;
+      u.tx = u.i; u.ty = u.j;
+      if(u.kind !== 'archer' && u.kind !== 'fire'){
+        var ins = null, bd = 12;
+        for(var q=0;q<enemies.length;q++){
+          var e3 = enemies[q];
+          if(!(e3.i > 10.8 && e3.i < 18.8 && e3.j > 10.8 && e3.j < 18.8)) continue;   /* لازم يكون دخل الحوش فعلًا */
+          var d3 = Math.hypot(e3.i - u.i, e3.j - u.j);
+          if(d3 < bd){ bd = d3; ins = e3; }
+        }
+        if(ins){ u.tx = ins.i; u.ty = ins.j; }
+      }
     }
     var di = u.tx - u.i, dj = u.ty - u.j;
     var d = Math.sqrt(di*di + dj*dj);
     if(d < 0.10){
       if(u.ord && (u.ord.kind === 'move' || u.ord.kind === 'attack')){
-        /* أمر اللاعب بيسري شوية وبعدها التلقائي بيرجع ياخده */
+        /* أمر اللاعب بيسري شوية وبعدها الوحدة ترجع تقف مكانها */
         u.ord = { kind:'hold', auto: u.ord.auto, manual: u.ord.manual,
                   holdT: u.ord.manual ? 10 : 0 };
         u.tx = u.i; u.ty = u.j;
-      } else if(!chasing) pickTarget(u);
+      }
       continue;
     }
     pfStep(u, u.tx, u.ty, UNIT_DEF[u.kind].speed, dt);
@@ -1068,86 +1080,17 @@ function pfSeparation(){
 }
 
 function autoDefend(dt){
+  /* مفيش حركة تلقائية خالص. الوحدات بتضرب بس اللي في مداها من مكانها،
+     وأوامر اللاعب اليدوية هى المصدر الوحيد للحركة */
   defT -= dt;
   if(defT > 0) return;
   defT = 1.1;
-  pfVer++;                       /* لو حصل بناء أو تهريب، المسارات تتحسب من جديد */
-  if(!enemies.length){
-    /* الدنيا هديت: كل واحد يرجع لموقعه في الحوش */
-    for(var r=0;r<units.length;r++){
-      var ru = units[r];
-      if(ru.ord && ru.ord.auto){ ru.ord = null; pickTarget(ru); }
-    }
-    if(GOV.ord && GOV.ord.auto) GOV.ord = null;
-    return;
+  pfVer++;
+  for(var r=0;r<units.length;r++){
+    var ru = units[r];
+    if(ru.ord && ru.ord.auto) ru.ord = null;
   }
-  var kp = blds[0], kci = kp ? kp.i + BUILD[kp.type].w/2 : 15, kcj = kp ? kp.j + BUILD[kp.type].h/2 : 15;
-  var anchor = null, ad = 1e9, e;
-  for(e=0;e<enemies.length;e++){
-    var ed = Math.hypot(enemies[e].i - kci, enemies[e].j - kcj);
-    if(ed < ad){ ad = ed; anchor = enemies[e]; }
-  }
-  if(!anchor) return;
-  var posts = towerPosts(), cnt = [], k2;
-  for(k2=0;k2<posts.length;k2++) cnt.push(0);
-  var pd = [];
-  for(k2=0;k2<posts.length;k2++){
-    var pg0 = postGeom(posts[k2]);
-    pd.push(Math.hypot(posts[k2].i + pg0.w/2 - anchor.i, posts[k2].j + pg0.h/2 - anchor.j));
-  }
-  var need = [];
-  for(k2=0;k2<units.length;k2++){
-    var u = units[k2];
-    if(u.ord && u.ord.manual) continue;              /* أمر اللاعب بيسبق التلقائي */
-    if(u.ord && u.ord.auto && u.ord.kind === 'guard'){
-      var pi = posts.indexOf(u.ord.b);
-      if(pi >= 0 && cnt[pi] < 3){
-        /* لو برج تاني بقى أقرب للخطر بفرق واضح، انتقل */
-        var closer = -1, cd = 1e9;
-        for(var pq=0;pq<posts.length;pq++){ if(cnt[pq] >= 3) continue; if(pd[pq] < cd){ cd = pd[pq]; closer = pq; } }
-        if(closer >= 0 && pd[pi] - cd > 3 && !u.fight){
-          cnt[pi]--;
-          cnt[closer]++;
-          var cg = postGeom(posts[closer]);
-          u.ord = { kind:'guard', b: posts[closer], auto:true };
-          u.tx = posts[closer].i + cg.w/2 - 0.5;
-          u.ty = posts[closer].j + cg.h/2 - 0.5;
-          u.gh = 0;
-          continue;
-        }
-        cnt[pi]++; continue;
-      }
-    }
-    need.push(u);
-  }
-  for(k2=0;k2<need.length;k2++){
-    var w = need[k2];
-    var ranged = (w.kind === 'archer' || w.kind === 'fire');
-    if(ranged && posts.length && !insideCastle(anchor.i, anchor.j)){
-      /* الرامي يطلع على أقرب برج للخطر */
-      var best = null, bi = -1, bd = 1e9;
-      for(var pp=0;pp<posts.length;pp++){
-        if(cnt[pp] >= 3) continue;
-        var pg = postGeom(posts[pp]);
-        var pcx = posts[pp].i + pg.w/2, pcy = posts[pp].j + pg.h/2;
-        var dd = Math.hypot(pcx - anchor.i, pcy - anchor.j) + Math.hypot(pcx - w.i, pcy - w.j)*0.4;
-        if(dd < bd){ bd = dd; best = posts[pp]; bi = pp; }
-      }
-      if(best){
-        cnt[bi]++;
-        var bg = postGeom(best);
-        w.ord = { kind:'guard', b: best, auto: true };
-        w.tx = best.i + bg.w/2 - 0.5;
-        w.ty = best.j + bg.h/2 - 0.5;
-        continue;
-      }
-    }
-    /* المشاة مبقوش مربوطين بالسور: بينزلوا بره ويجروا ورا العدو بنفسهم */
-    if(!ranged){ if(w.ord && w.ord.auto) w.ord = null; continue; }
-    var tg = nearestEnemy(w.i, w.j, 20) || anchor;
-    w.ord = { kind:'attack', tgt: tg, auto: true };
-    w.tx = tg.i; w.ty = tg.j;
-  }
+  if(GOV.ord && GOV.ord.auto) GOV.ord = null;
 }
 function updateWorkers(dt){
   for(var k=0;k<workers.length;k++){
@@ -3658,16 +3601,20 @@ function updateGovernor(dt){
     if(u.ord.holdT){ u.ord.holdT -= dt; if(u.ord.holdT <= 0) u.ord = null; }
     return;
   }
-  /* التلقائي: بيطلع بره السور ويجري ورا العدو، ويرجع لبيته لما الدنيا تهدى */
+  /* الوالي مبيخرجش بره السور أبدًا: حركته جوه القلعة بس */
+  if(u.ord && u.ord.kind === 'sortie') u.ord = null;
+  /* التلقائي: بيضرب بس اللي في مداه وهو واقف. الحركة بأمر اللاعب بس */
   if(!u.ord || u.ord.auto){
-    var low = GOV.hp < GOV.max * 0.6;
-    var tgt = low ? null : pfChaseTarget(u, 24);
-    if(tgt){ u.tx = tgt.i; u.ty = tgt.j; }
-    else { var hm = govHome(); u.tx = hm.i; u.ty = hm.j; }
+    u.ord = null;
+    u.tx = u.i; u.ty = u.j;
   }
   if(u.tx == null || u.ty == null){ u.tx = u.i; u.ty = u.j; return; }
+  u.tx = Math.max(10.3, Math.min(19.4, u.tx));
+  u.ty = Math.max(10.3, Math.min(19.4, u.ty));
   if(Math.hypot(u.tx - u.i, u.ty - u.j) < 0.12) return;
   pfStep(u, u.tx, u.ty, 1.5, dt);
+  u.i = Math.max(10.3, Math.min(19.4, u.i));
+  u.j = Math.max(10.3, Math.min(19.4, u.j));
 }
 function drawGovernor(g){
   var x = isoX(g.i, g.j), y = isoY(g.i, g.j) - (g.gh || 0);
@@ -4163,6 +4110,21 @@ function issueAttack(tgt){
   }
   toast('أمر هجوم');
 }
+function issueSortie(){
+  /* أمر اللاعب: اخرجوا بره السور واطاردوا العدو، وارجعوا لوحدكم لما الخطر يخلص */
+  if(!USEL.length) return;
+  var n = 0;
+  for(var k=0;k<USEL.length;k++){
+    var u = USEL[k];
+    if(u === GOV) continue;                 /* الوالي مبيخرجش بره السور */
+    if(u.kind !== 'knight') continue;       /* الخروج والمطاردة للفرسان بس */
+    u.gh = 0;
+    u.ord = { kind:'sortie', manual:true };
+    n++;
+  }
+  if(!n){ toast('المطاردة للفرسان بس — المشاة بيدافعوا من مكانهم'); return; }
+  toast(n > 1 ? ('اطاردوا — ' + ar(n) + ' فرسان') : 'اطارد');
+}
 function issueHold(){
   for(var k=0;k<USEL.length;k++){ USEL[k].ord = { kind:'hold', manual:true }; USEL[k].tx = USEL[k].i; USEL[k].ty = USEL[k].j; }
   toast('وقوف مكانه');
@@ -4232,6 +4194,7 @@ function drawRecruit(){
 })();
 
 document.getElementById('ordAll').addEventListener('click', function(e){ e.stopPropagation(); selectAll(); });
+document.getElementById('ordSortie').addEventListener('click', function(e){ e.stopPropagation(); issueSortie(); });
 document.getElementById('ordHold').addEventListener('click', function(e){ e.stopPropagation(); issueHold(); });
 document.getElementById('ordClear').addEventListener('click', function(e){ e.stopPropagation(); clearSel(); });
 
@@ -4892,12 +4855,5 @@ window.__iso = {
   }
 };
 </script>
-<script>
-if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).catch(function(){});
-  });
-}
-</script>
 </body>
-</html>
+                 </html>
