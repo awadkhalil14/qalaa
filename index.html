@@ -5277,8 +5277,11 @@ function drawEco(){
   }
   document.getElementById('eRows').innerHTML = rh;
   var idle = idleBuildings();
+  var prodB = 0;
+  for(var q=0;q<blds.length;q++){ if(PROD[blds[q].type] && blds[q].t >= 1) prodB++; }
   var note = 'الفلاحين الشغالين: ' + ar(workers.length) + ' من ' + ar(Math.max(0, Math.floor(people) - units.length));
-  if(idle) note += ' · مباني واقفة محتاجة فلاح: ' + ar(idle);
+  if(!prodB) note = 'لسه مفيش مبانٍ إنتاجية — ابنِ حطّاب أو مزرعة والفلاحين هيشتغلوا فيها';
+  else if(idle) note += ' · مباني واقفة محتاجة فلاح: ' + ar(idle);
   else note += ' · كل المباني شغالة';
   document.getElementById('eNote').textContent = note;
 }
