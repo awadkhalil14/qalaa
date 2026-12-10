@@ -6,7 +6,8 @@ self.addEventListener('install', function(e){
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){
-    return Promise.all(ks.filter(function(k){ return k !== C; }).map(function(k){ return caches.delete(k); }));
+    /* نمسح كاشات اللعبة القديمة بس — أي كاش تاني على نفس الـorigin يفضل في حاله */
+    return Promise.all(ks.filter(function(k){ return k.indexOf('qalaa-') === 0 && k !== C; }).map(function(k){ return caches.delete(k); }));
   }).then(function(){ return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function(e){
