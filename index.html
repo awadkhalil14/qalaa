@@ -392,9 +392,12 @@ var BUILD = [
   {id:'stable', name:'الإصطبل', w:3, h:2, cost:{wood:70,  stone:30, food:0, gold:20}, top:'#cbb58c', sideA:'#b9a077', sideB:'#9a825c', hh:34, roof:'flat', dome:false, roofTop:'#c6b089', roofRim:'#9d8760'},
   {id:'rtower', name:'برج دايرة', w:2, h:2, cost:{wood:0, stone:60, food:0, gold:25}, top:'#e7d7b3', sideA:'#bda27a', sideB:'#93795a', hh:56, roof:'roundtower'},
   {id:'souq',   name:'السوق',  w:3, h:2, cost:{wood:60, stone:20, food:0, gold:40}, top:'#e8d3ab', sideA:'#d6bd92', sideB:'#b39a71', hh:30, roof:'flat', dome:false, roofTop:'#e6d2a8', roofRim:'#b59d75'},
-  {id:'moat',   name:'خندق',   w:1, h:1, cost:{wood:0, stone:0, food:0, gold:5},   top:'#5f7f86', sideA:'#4b6a70', sideB:'#3a545a', hh:6, roof:'moat'}
+  {id:'moat',   name:'خندق',   w:1, h:1, cost:{wood:0, stone:0, food:0, gold:5},   top:'#5f7f86', sideA:'#4b6a70', sideB:'#3a545a', hh:6, roof:'moat'},
+  {id:'hops',   name:'حشيش',    w:3, h:3, cost:{wood:30,  stone:0,  food:0, gold:0},  top:'#7d8f36', sideA:'#6a7b2c', sideB:'#556325', hh:16, roof:'field'},
+  {id:'brewery',name:'مصنع بيرة',w:2, h:2, cost:{wood:50, stone:45, food:0, gold:20}, top:'#d9c49f', sideA:'#c8b088', sideB:'#a78f68', hh:42, roof:'flat', dome:false, chimney:true, roofTop:'#cdb893', roofRim:'#a68e6b'},
+  {id:'granary',name:'الغرانيري',w:3, h:3, cost:{wood:60, stone:40, food:0, gold:10}, top:'#e8d8b6', sideA:'#d8c49c', sideB:'#b7a077', hh:52, roof:'flat', dome:true, flag:true, roofTop:'#eadcbc', roofRim:'#bfa87f'}
 ];
-var res = {wood:220, stone:140, food:120, gold:260, wheat:0, flour:0};
+var res = {wood:220, stone:140, food:120, gold:260, wheat:0, flour:0, hops:0, beer:0};
 var pop = 62;               /* popularity of the people, 0..100 */
 var loyalty = 64;           /* how much the people stand with the ruler, 0..100 */
 var malcontents = 8;        /* the small share who can turn: 5..12 percent */
@@ -413,8 +416,14 @@ var UNIT_DEF = {
 };
 /* how many standing buildings of a kind: houses, a mosque, a smith, a stable */
 function bldCount(type){
+  /* type هنا اسم المبنى (زي 'house')، والتخزين برقم في BUILD — فبنقارن بالاسم */
   var n = 0;
-  for(var i=0;i<blds.length;i++) if(blds[i].type === type && blds[i].t >= 1) n++;
+  for(var i=0;i<blds.length;i++){
+    var b = blds[i];
+    if(b.t < 1) continue;
+    var d = BUILD[b.type];
+    if(d && (d.id === type || b.type === type)) n++;
+  }
   return n;
 }
 var lastFire = -99;
@@ -424,8 +433,10 @@ var PROD = {
   1: { out:{wood:12} },                    /* الحطّاب */
   2: { out:{stone:10} },                   /* المحجر */
   3: { out:{wheat:7} },                    /* المزرعة */
-  5: { in:{wheat:5},  out:{flour:4} },     /* المطحنة */
-  6: { in:{flour:3},  out:{food:10} }      /* الفرن */
+  4: { in:{wheat:5},  out:{flour:4} },     /* المطحنة (رقم ٤ في قايمة المباني) */
+  5: { in:{flour:3},  out:{food:10} },     /* الفرن (رقم ٥) */
+  17: { out:{hops:6} },                    /* حشيش */
+  18: { in:{hops:4},  out:{beer:5} }       /* مصنع بيرة */
 };
 var CYCLE = CONFIG.economy.cycle;   /* seconds per production cycle */
 var BLOCKED = [];  /* tiles the castle wall stands on */
@@ -761,10 +772,10 @@ function footFree(i,j,w,h,skip){
 }
 
 /* ---------- workers ---------- */
-var WORKERS_MAX = 6;
+var WORKERS_MAX = 48;
 var workers = [];
-var RES_OF = {1:'wood', 2:'stone', 3:'food', 4:null, 0:null};
-var YIELD = {wood:15, stone:12, food:10, gold:8};
+var RES_OF = {1:'wood', 2:'stone', 3:'food', 4:null, 0:null, 17:'hops', 18:'beer'};
+var YIELD = {wood:15, stone:12, food:10, gold:8, hops:9, beer:7};
 var CARRY_COL = {wood:'#8a5a2b', stone:'#9a968c', food:'#d9b44a'};
 var WSPEED = 2.1;
 
@@ -775,7 +786,7 @@ function bldCenter(b){
 var WORKER_COLS = ['#efe3c6', '#d9b978', '#9aa860', '#c0703c', '#b8a58c', '#8d6a52', '#cfae86', '#a08b6a'];
 function pickWorkerCol(){ return WORKER_COLS[Math.floor(Math.random()*WORKER_COLS.length)]; }
 function spawnWorker(b){
-  if(workers.length >= WORKERS_MAX || !RES_OF[b.type]) return false;
+  if(workers.length >= WORKERS_MAX || !PROD[b.type]) return false;
   var st = blds[0]; if(!st) return false;
   var s = bldCenter(st);
   workers.push({ i:s.i, j:s.j, phase:'toWork', bld:b, t:0, carry:0, bob:Math.random()*6.28, dir:1, col:pickWorkerCol() });
@@ -797,6 +808,7 @@ function runProduction(dt){
     var pr = PROD[b.type];
     if(!pr || b.t < 1) continue;
     if(!canRun(b.type)) continue;
+    if(!workerOf(b)) continue;            /* مفيش فلاح = المبنى واقف */
     if((b.hp || 100) < 70) continue;   /* too damaged to work */
     if(pr.in) for(var k in pr.in) res[k] -= pr.in[k];
     if(pr.out){
@@ -838,11 +850,8 @@ function runProduction(dt){
     drawRes();
     toast('مشاغبين بيسرقوا من المخزن — حط حراسة');
   }
-  /* popularity follows the food supply */
-  var d = res.food > 0 ? CONFIG.economy.popFoodGain : -CONFIG.economy.popFoodLoss;
-  if(res.gold < 5) d -= CONFIG.economy.popLowGold;
-  pop = Math.max(0, Math.min(100, pop + d));
-  drawPop();
+  /* الشعبية بقت من حساب كامل: أكل، تنويع، ضرايب، بيوت، جامع، حراسة */
+  popTick();
   if(pop < CONFIG.economy.popWarnBelow && perf - (window.__popWarn || -99) > 25){
     window.__popWarn = perf;
     toast('الشعبية واطية — وفّر أكل');
@@ -884,7 +893,7 @@ function updateUnits(dt){
   var cap = 6 + 2 * Math.max(1, bldCount('barrack'));   /* كل ثكنة زيادة ترفع سقف الجيش */
   if(b && units.length < cap){
     unitTimer += dt;
-    if(unitTimer > 5){ unitTimer = 0; recruit(b); }
+    if(unitTimer > recruitEvery()){ unitTimer = 0; recruit(b); }
   }
   for(var k=units.length-1;k>=0;k--){
     var u = units[k];
@@ -1146,9 +1155,7 @@ function updateWorkers(dt){
       if(dist < 0.10){
         if(w.phase === 'toWork'){ w.phase = 'work'; w.t = 2.4 + Math.random()*1.8; }
         else {
-          var r = RES_OF[w.bld.type];
-          res[r] += YIELD[r];
-          w.carry = 0; w.phase = 'toWork'; w.t = 0.45; drawRes();
+          w.carry = 0; w.phase = 'toWork'; w.t = 0.45;
         }
       } else {
         var step = Math.min(dist, WSPEED*dt);
@@ -5038,7 +5045,9 @@ window.__iso = {
     { t:'حدّد الجنود: دوسة على الجندي، أو اضغط مطوّل على الأرض واسحب مربع', el:null },
     { t:'دوس على الأرض = أمر تحرك. دوس على عدو = أمر هجوم', el:null },
     { t:'«مطاردة» تخرج الفرسان بس ورا العدو وترجع لوحدها', el:'#ordBar' },
-    { t:'اصمد ضد الموجات — الخسارة بموت الوالي بس', el:null }
+    { t:'اصمد ضد الموجات — الخسارة بموت الوالي بس', el:null },
+    { t:'الاقتصاد: حشيش ← مصنع بيرة، وقمح ← مطحنة ← فرن ← طعام. الفلاحين هما اللي بيشغّلوا المباني', el:'#bar' },
+    { t:'افتح «الاقتصاد» تشوف الشعبية من إيه، وتظبّط الضرايب — شعبية عالية = تجنيد أسرع', el:'#ecoBtn' }
   ];
   var tut = { i:0, on:false };
   var box = document.createElement('div');
@@ -5091,6 +5100,192 @@ window.__iso = {
   });
 })();
 
+
+/* ================= الاقتصاد الكامل + الشعبية + الفلاحين ================= */
+var TAX = { level: 1 };          /* 0 = خفيفة، 1 = عادلة، 2 = ثقيلة */
+var TAX_NAMES = ['خفيفة', 'عادلة', 'ثقيلة'];
+var TAX_POP = [-8, 0, 12];       /* اللي بيتخصم من الشعبية */
+var TAX_GOLD = [0.15, 0.55, 1.35];  /* دهب لكل فلاح في الدورة */
+var ECO = { open: false };
+var FOOD_CAP_BASE = 200;
+
+function workersOf(b){
+  var n = 0;
+  for(var i=0;i<workers.length;i++) if(workers[i].bld === b) n++;
+  return n;
+}
+function workerOf(b){ return workersOf(b) > 0; }
+function peasantsFree(){
+  var busy = workers.length;
+  var total = Math.max(0, Math.floor(people) - units.length);
+  return Math.max(0, total - busy);
+}
+function idleBuildings(){
+  var n = 0;
+  for(var i=0;i<blds.length;i++){
+    var b = blds[i];
+    if(!PROD[b.type] || b.t < 1) continue;
+    if(!workerOf(b)) n++;
+  }
+  return n;
+}
+function assignWorkers(){
+  /* الفلاحين بيتوزعوا على المباني اللي محتاجة شغل، والأولوية للأقدم */
+  for(var k=workers.length-1;k>=0;k--){ if(blds.indexOf(workers[k].bld) < 0) workers.splice(k,1); }
+  /* لو الفلاحين قلّوا (جنود أو ناس مشيت) آخر اللي اتشغّل يرجع البيت والمبنى يقف */
+  var total = Math.max(0, Math.floor(people) - units.length);
+  while(workers.length > total) workers.pop();
+  var free = peasantsFree();
+  if(free <= 0) return;
+  for(var i=0;i<blds.length && free>0;i++){
+    var b = blds[i];
+    if(!PROD[b.type] || b.t < 1) continue;
+    if(workerOf(b)) continue;
+    if(spawnWorker(b)) free--;
+  }
+}
+function foodCap(){
+  return FOOD_CAP_BASE + 220 * bldCount('granary');
+}
+function recruitEvery(){
+  /* شعبية ١٠٠ = تجنيد كل ٢.٥ ثانية، شعبية ٠ = كل ٧.٥ ثانية */
+  return 5 * (1.5 - Math.max(0, Math.min(100, pop)) / 100);
+}
+function popParts(){
+  var p = [];
+  p.push({ k:'الأساس', v:38 });
+  var food = res.food;
+  p.push({ k:'الطعام في الغرانيري', v: food <= 0 ? -22 : Math.min(16, 4 + Math.floor(food/45)) });
+  p.push({ k:'بيرة للشعب', v: res.beer > 0 ? 10 : 0 });
+  p.push({ k:'البيوت', v: Math.min(12, bldCount('house') * 3) });
+  p.push({ k:'الجامع', v: Math.min(8, bldCount('mosque') * 4) });
+  p.push({ k:'حراسة المخزن', v: Math.min(8, guards * 3) });
+  p.push({ k:'الضرايب ' + TAX_NAMES[TAX.level], v: -TAX_POP[TAX.level] });
+  var capPeople = 40 + 6 * bldCount('house');
+  if(people > capPeople) p.push({ k:'زحمة على البيوت', v: -8 });
+  if(res.gold < 5) p.push({ k:'مفيش دهب في الخزنة', v: -6 });
+  var sum = 0;
+  for(var i=0;i<p.length;i++) sum += p[i].v;
+  return { parts:p, target: Math.max(0, Math.min(100, sum)) };
+}
+function popTick(){
+  assignWorkers();
+  /* الضرايب: دهب كل دورة على قد الفلاحين */
+  var g = TAX_GOLD[TAX.level] * Math.max(0, Math.floor(people) - units.length);
+  if(g > 0) res.gold += Math.round(g);
+  /* الغرانيري بيحفظ الطعام — اللي يزيد عنه بيسيب */
+  var fc = foodCap();
+  if(res.food > fc){
+    res.food = fc;
+    if(perf - (window.__fcWarn || -99) > 30){ window.__fcWarn = perf; toast('الطعام ملَي الغرانيري — ابنِ غرانيري تاني'); }
+  }
+  var t = popParts();
+  pop = Math.max(0, Math.min(100, pop + (t.target - pop) * 0.14));
+  drawPop();
+  drawRes();
+  if(ECO.open) drawEco();
+}
+
+/* ---------- لوحة الاقتصاد والشعبية ---------- */
+function ecoStyle(){
+  if(document.getElementById('ecoStyle')) return;
+  var st = document.createElement('style'); st.id = 'ecoStyle';
+  st.textContent = ''
+  + '#ecoBtn{position:fixed;left:8px;bottom:calc(269px + env(safe-area-inset-bottom));width:74px;height:44px;'
+  + 'border-radius:12px;border:1px solid rgba(227,180,78,.55);background:linear-gradient(#3a2a18,#241a10);'
+  + 'color:#f3e6cd;font-size:13.5px;font-weight:700;z-index:6;box-shadow:0 3px 10px rgba(0,0,0,.45)}'
+  + '#ecoBtn:active{transform:scale(.95)}'
+  + '#ecoScr .eTop{display:flex;align-items:center;justify-content:space-between;gap:10px;'
+  + 'background:rgba(10,7,5,.75);border:1px solid rgba(227,180,78,.35);border-radius:14px;padding:10px 14px}'
+  + '#ecoScr .ePop{font-size:26px;font-weight:800;color:#f6dd9a;direction:ltr;unicode-bidi:isolate}'
+  + '#ecoScr .eLab{font-size:11.5px;color:#cbb894}'
+  + '#ecoScr .eTax{display:flex;gap:6px}'
+  + '#ecoScr .eTax button{flex:1;padding:11px 2px;border-radius:12px;font-size:13.5px;font-weight:700;'
+  + 'background:#2a1f14;color:#e8d9bd;border:1px solid rgba(227,180,78,.3)}'
+  + '#ecoScr .eTax button.on{background:linear-gradient(#d9ab3f,#b4862a);color:#231809;border-color:#ffd97a}'
+  + '#ecoScr .eGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}'
+  + '#ecoScr .eCell{background:rgba(10,7,5,.6);border:1px solid rgba(227,180,78,.22);border-radius:10px;'
+  + 'padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;min-width:0}'
+  + '#ecoScr .eCell span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  + '#ecoScr .eCell b{color:#f6dd9a;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:13.5px}'
+  + '#ecoScr .eRows{background:rgba(10,7,5,.55);border:1px solid rgba(227,180,78,.22);border-radius:12px;'
+  + 'padding:7px 11px}'
+  + '#ecoScr .eRow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:2.5px 0;color:#e6d8bd}'
+  + '#ecoScr .eRow b.plus{color:#8ed07a}#ecoScr .eRow b.minus{color:#e58b6a}'
+  + '#ecoScr .eRow b{direction:ltr;unicode-bidi:isolate}'
+  + '#ecoScr .eNote{font-size:12px;color:#c9b590;text-align:center;line-height:1.5}'
+  + '#ecoScr .panel{max-height:94vh;overflow-y:auto;gap:9px}';
+  document.head.appendChild(st);
+}
+function ecoBtn(){
+  ecoStyle();
+  if(document.getElementById('ecoBtn')) return;
+  var b = document.createElement('button');
+  b.id = 'ecoBtn'; b.textContent = 'الاقتصاد'; b.setAttribute('aria-label','الاقتصاد والشعبية');
+  b.addEventListener('click', function(){ openEco(); });
+  document.body.appendChild(b);
+}
+function openEco(){
+  var sc = document.getElementById('ecoScr');
+  if(!sc){
+    sc = document.createElement('div'); sc.id = 'ecoScr'; sc.className = 'scr sheet';
+    sc.innerHTML = '<div class="panel sheetPanel">'
+      + '<div class="orn"><i></i><b>الاقتصاد والشعبية</b><i></i></div>'
+      + '<div class="eTop"><div><div class="eLab">الشعبية</div><div class="ePop" id="ePopN">٠</div></div>'
+      + '<div style="text-align:left"><div class="eLab">الدهب</div><div class="ePop" id="eGoldN">٠</div></div></div>'
+      + '<div class="eTax"><button data-t="0">ضرايب خفيفة</button><button data-t="1">عادلة</button><button data-t="2">ثقيلة</button></div>'
+      + '<div class="eGrid" id="eGrid"></div>'
+      + '<div class="eRows" id="eRows"></div>'
+      + '<div class="eNote" id="eNote"></div>'
+      + '<button class="ghost wide" id="ecoClose">تمام</button>'
+      + '</div>';
+    document.body.appendChild(sc);
+    var tb = sc.querySelectorAll('.eTax button');
+    for(var i=0;i<tb.length;i++){
+      tb[i].addEventListener('click', function(){
+        TAX.level = +this.getAttribute('data-t'); drawEco();
+        toast('الضرايب ' + TAX_NAMES[TAX.level]);
+      });
+    }
+    document.getElementById('ecoClose').addEventListener('click', closeEco);
+  }
+  ECO.open = true; drawEco();
+  sc.classList.add('on');
+}
+function closeEco(){ ECO.open = false; document.getElementById('ecoScr').classList.remove('on'); }
+function drawEco(){
+  var sc = document.getElementById('ecoScr'); if(!sc) return;
+  document.getElementById('ePopN').textContent = ar(Math.round(pop));
+  document.getElementById('eGoldN').textContent = ar(res.gold);
+  var tb = sc.querySelectorAll('.eTax button');
+  for(var i=0;i<tb.length;i++) tb[i].classList.toggle('on', +tb[i].getAttribute('data-t') === TAX.level);
+  var goods = [['خشب','wood'],['حجر','stone'],['قمح','wheat'],['دقيق','flour'],['طعام','food'],['حشيش','hops'],['بيرة','beer'],['فلاحين',null]];
+  var gh = '';
+  for(var g=0;g<goods.length;g++){
+    var val = goods[g][1] ? res[goods[g][1]] : Math.max(0, Math.floor(people) - units.length);
+    var cap = '';
+    if(goods[g][1] === 'food') cap = ' / ' + ar(foodCap());
+    gh += '<div class="eCell"><span>' + goods[g][0] + '</span><b>' + ar(val) + cap + '</b></div>';
+  }
+  document.getElementById('eGrid').innerHTML = gh;
+  var pp = popParts();
+  var rh = '';
+  for(var k=0;k<pp.parts.length;k++){
+    var v = pp.parts[k].v;
+    rh += '<div class="eRow"><span>' + pp.parts[k].k + '</span><b class="' + (v >= 0 ? 'plus' : 'minus') + '">'
+        + (v >= 0 ? '+' : '−') + ar(Math.abs(v)) + '</b></div>';
+  }
+  document.getElementById('eRows').innerHTML = rh;
+  var idle = idleBuildings();
+  var note = 'الفلاحين الشغالين: ' + ar(workers.length) + ' من ' + ar(Math.max(0, Math.floor(people) - units.length));
+  if(idle) note += ' · مباني واقفة محتاجة فلاح: ' + ar(idle);
+  else note += ' · كل المباني شغالة';
+  document.getElementById('eNote').textContent = note;
+}
+window.__eco = { open: openEco, close: closeEco, tax: function(n){ TAX.level = n; drawEco(); },
+  parts: popParts, idle: idleBuildings, workers: function(){ return workers.length; },
+  free: peasantsFree, cap: foodCap, recruitEvery: recruitEvery };
+setTimeout(ecoBtn, 300);
 </script>
 <script>
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
