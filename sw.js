@@ -1,5 +1,5 @@
 /* القلعة: كاش كامل، تشتغل أوفلاين بعد أول تحميل — والصفحة بتجيب آخر نسخة من النت لو موجودة */
-var C = 'qalaa-v4';
+var C = 'qalaa-v5';
 var ASSETS = ['./', './index.html', './manifest.json', '8-icon-192.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(C).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
