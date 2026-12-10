@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1410">
 <title>قلعة صلاح الدين</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="قلعة صلاح الدين">
+<link rel="apple-touch-icon" href="8-icon-192.png">
+
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#100c0a;color:#f3e6cd;
@@ -128,12 +134,45 @@
   .ghost{flex:1;font-family:inherit;font-size:15px;color:#f3e6cd;padding:11px 8px;border-radius:13px;cursor:pointer;
     background:rgba(60,44,30,.9);border:1.5px solid rgba(227,180,78,.35)}
   .ghost:active{transform:scale(.97)}
+
+  /* ===== الجيش + الشرح ===== */
+  #armyBtn{position:fixed;left:8px;bottom:calc(217px + env(safe-area-inset-bottom));width:56px;height:44px;
+    border-radius:13px;border:1.5px solid rgba(227,180,78,.55);background:linear-gradient(180deg,#3a2a1a,#241a11);
+    color:#f6dd9a;font-family:inherit;font-size:13px;font-weight:700;z-index:9;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+  #armyBtn:active{transform:scale(.95)}
+  #helpBtn{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));width:34px;height:34px;border-radius:50%;
+    border:1.5px solid rgba(227,180,78,.55);background:rgba(24,18,13,.86);color:#f6dd9a;font-size:16px;font-weight:700;
+    font-family:inherit;z-index:9}
+  .armyPanel{gap:9px}
+  .aTop{display:flex;gap:8px;align-items:center;justify-content:space-between;background:rgba(10,7,5,.75);
+    border:1px solid rgba(227,180,78,.28);border-radius:13px;padding:8px 10px;font-size:12px;color:#cbb891}
+  .aTop b{color:#f6dd9a;font-size:16px;direction:ltr;unicode-bidi:isolate}
+  .aRows{display:flex;flex-direction:column;gap:7px}
+  .aRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:13px;
+    border:1.5px solid rgba(227,180,78,.26);background:rgba(12,9,6,.72);color:#e7d9bb;font-size:13.5px}
+  .aRow.on{border-color:#e3b44e;background:linear-gradient(180deg,rgba(227,180,78,.22),rgba(120,84,26,.18));color:#fff2cf}
+  .aRow.dim{opacity:.55}
+  .aNm{font-weight:700}
+  .aCt{font-size:11.5px;color:#bda97f}
+  .aCo{font-size:12px;color:#f0c96a;white-space:nowrap}
+  .aQty{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;color:#cbb891}
+  .aQty b{color:#f6dd9a;font-size:16px;min-width:26px;direction:ltr;unicode-bidi:isolate}
+  .qbtn{width:38px;height:38px;border-radius:11px;border:1.5px solid rgba(227,180,78,.5);background:rgba(24,18,13,.9);
+    color:#f6dd9a;font-size:19px;font-family:inherit;line-height:1}
+  .aHint{font-size:12px;color:#c9b48a;min-height:16px}
+  #tutScr{position:fixed;inset:0;display:none;z-index:60;pointer-events:none}
+  #tutScr.on{display:block}
+  #tutRing{position:absolute;display:none;border:2.5px solid #f3cf74;border-radius:14px;
+    box-shadow:0 0 0 9999px rgba(6,4,3,.74),0 0 18px rgba(243,207,116,.5)}
+  #tutCard{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto;
+    background:linear-gradient(180deg,rgba(48,35,22,.99),rgba(22,16,11,.99));border:2px solid rgba(227,180,78,.6);
+    border-radius:18px;padding:14px;color:#f0e2c4;font-size:14px;line-height:1.65;text-align:center;
+    box-shadow:0 16px 40px rgba(0,0,0,.6)}
+  #tutNum{font-size:11.5px;color:#d8b46a;margin-bottom:6px}
+  #tutTxt{font-size:14.5px}
+  .tutBtns{display:flex;gap:8px;margin-top:12px}
+  .tutBtns>button{flex:1}
 </style>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#c8913f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="8-icon-192.png">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -355,7 +394,7 @@ var BUILD = [
   {id:'souq',   name:'السوق',  w:3, h:2, cost:{wood:60, stone:20, food:0, gold:40}, top:'#e8d3ab', sideA:'#d6bd92', sideB:'#b39a71', hh:30, roof:'flat', dome:false, roofTop:'#e6d2a8', roofRim:'#b59d75'},
   {id:'moat',   name:'خندق',   w:1, h:1, cost:{wood:0, stone:0, food:0, gold:5},   top:'#5f7f86', sideA:'#4b6a70', sideB:'#3a545a', hh:6, roof:'moat'}
 ];
-var res = {wood:220, stone:140, food:120, gold:60, wheat:0, flour:0};
+var res = {wood:220, stone:140, food:120, gold:260, wheat:0, flour:0};
 var pop = 62;               /* popularity of the people, 0..100 */
 var loyalty = 64;           /* how much the people stand with the ruler, 0..100 */
 var malcontents = 8;        /* the small share who can turn: 5..12 percent */
@@ -4327,10 +4366,17 @@ function placeHere(){
 cv.addEventListener('pointerdown', function(e){
   ptr.down = true; ptr.id = e.pointerId; ptr.x = e.clientX; ptr.y = e.clientY; ptr.moved = 0;
   ptr.lastI = null; ptr.lastJ = null;
+  /* إيه اللي تحت الإصبع وقت ما نزل؟ ده اللي بيحدد إيماءة السحب */
+  ptr.startKind = 'ground';
+  try{
+    if(unitAtScreen(e.clientX, e.clientY)) ptr.startKind = 'unit';
+    else if(enemyAtScreen(e.clientX, e.clientY)) ptr.startKind = 'enemy';
+    else if(buildingAtScreen(e.clientX, e.clientY)) ptr.startKind = 'building';
+  }catch(err){}
   /* ضغطة مطولة على الأرض (مش على مبنى مختار) = بداية تحديد بالسحب */
   boxMode = false; boxRect = null;
   if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
-  if(sel < 0){
+  if(sel < 0 && ptr.startKind === 'ground'){
     var lx = e.clientX, ly = e.clientY;
     lpTimer = setTimeout(function(){
       lpTimer = null;
@@ -4368,7 +4414,8 @@ cv.addEventListener('pointermove', function(e){
       ghost.i = tt.i; ghost.j = tt.j; ghost.ok = footFree(tt.i, tt.j, BUILD[sel].w, BUILD[sel].h);
       return;
     }
-    if(ptr.moved > 6){
+    /* الكاميرا تتحرك بس لو السحب بدأ من أرض فاضية، وبعد مسافة واضحة */
+    if(ptr.moved > 12 && ptr.startKind === 'ground'){
       cam.x += dx; cam.y += dy;
       clampCam();
       ptr.x = e.clientX; ptr.y = e.clientY;
@@ -4405,7 +4452,7 @@ cv.addEventListener('pointerup', function(e){
     return;
   }
   ptr.down = false;
-  if(ptr.moved <= 6){
+  if(ptr.moved <= 12){
     if(sel < 0) handleTap(e.clientX, e.clientY);
     else { setGhostAt(e.clientX, e.clientY); placeHere(); }
   }
@@ -4803,6 +4850,17 @@ buildBar();
   trees = trees.filter(function(t){ return !(t.i>=i0 && t.i<i0+2 && t.j>=j0 && t.j<j0+2); });
 })();
 resetGov(true);
+/* جيش صغير جاهز من أول ثانية عشان اللاعب يجرّب التحديد والأوامر فوراً */
+(function(){
+  var kinds = ['sword','sword','sword','sword','archer','archer'];
+  for(var q=0;q<kinds.length;q++){
+    var kd = kinds[q], dd = UNIT_DEF[kd];
+    var uu = { kind:kd, i: 13.0 + (q%3)*1.5, j: 16.2 + Math.floor(q/3)*1.4,
+               hp: dd.hp, morale: 100, ammo: (kd==='archer'?24:0), walk:0, dir:1 };
+    uu.home = { i: 14.0, j: 16.6 };
+    pickTarget(uu); units.push(uu);
+  }
+})();
 (function(){
   var seen = false;
   try { seen = localStorage.getItem('qalaa_seen') === '1'; } catch(e){}
@@ -4859,7 +4917,187 @@ window.__iso = {
     return {workers: workers.length, phases: workers.map(function(w){ return w.phase; }), res: JSON.parse(JSON.stringify(res))};
   }
 };
+
+/* ================= لوحة الجيش + الشرح + إصلاح الإيماءات ================= */
+(function(){
+  var ARMY = { open:false, kind:'sword', qty:1 };
+  var DEFS = [
+    { k:'sword',  n:'سياف' },
+    { k:'archer', n:'رامي' },
+    { k:'knight', n:'فارس' },
+    { k:'fire',   n:'قاذف نار' }
+  ];
+  function nm(k){ for(var i=0;i<DEFS.length;i++) if(DEFS[i].k===k) return DEFS[i].n; return k; }
+  function disc(k){ return (k==='sword' && bldCount('smith')>0) ? 0.8 : 1; }
+  function unitCost(k){ var c = UNIT_DEF[k].cost; return {
+    gold: Math.round((c.gold||0)*disc(k)), wood:(c.wood||0), food:(c.food||0) }; }
+  function counts(){ var o={sword:0,archer:0,knight:0,fire:0};
+    for(var i=0;i<units.length;i++){ if(o[units[i].kind]!=null) o[units[i].kind]++; } return o; }
+  function rally(){
+    var b = barrackBld(); if(!b) return null;
+    var w = BUILD[b.type].w || 2, h = BUILD[b.type].h || w;
+    var cx = b.i + w/2, cy = b.j + h/2;
+    var dx = 15.5 - cx, dy = 15.5 - cy, len = Math.sqrt(dx*dx + dy*dy) || 1;
+    var step = Math.max(w, h)/2 + 1.4;
+    var i = cx + (dx/len)*step, j = cy + (dy/len)*step;
+    return { i: Math.max(11, Math.min(19, i)), j: Math.max(11, Math.min(19, j)) };
+  }
+  function hire(){
+    var b = barrackBld();
+    if(!b){ toast('ابنِ ثكنة الأول'); return; }
+    var rp = rally(); if(!rp) return;
+    var made = 0;
+    for(var n=0;n<ARMY.qty;n++){
+      var c = unitCost(ARMY.kind);
+      if(res.gold < c.gold || res.wood < c.wood || res.food < c.food) break;
+      if(people < 7) break;
+      res.gold -= c.gold; res.wood -= c.wood; res.food -= c.food;
+      people = Math.max(4, people - 1);
+      var d = UNIT_DEF[ARMY.kind];
+      var u = { kind:ARMY.kind, i: rp.i + (Math.random()-0.5)*1.1, j: rp.j + (Math.random()-0.5)*1.1,
+                hp: d.hp, morale: 100, ammo: (ARMY.kind==='archer'?24:0), walk:0, dir:1 };
+      u.home = { i: rp.i, j: rp.j };
+      pickTarget(u); units.push(u); made++;
+    }
+    drawRes();
+    if(made) toast('اتجنّد ' + ar(made) + ' ' + nm(ARMY.kind));
+    else if(people < 7) toast('الناس مش كفاية — حسّن الشعبية والأكل');
+    else toast('الذهب مش كفاية — بيع من السوق');
+    draw();
+  }
+  function el(id){ return document.getElementById(id); }
+  function draw(){
+    if(!el('armyScr')) return;
+    var c = counts(), gold = Math.round(res.gold);
+    var tot = c.sword + c.archer + c.knight + c.fire;
+    var rows = '';
+    for(var i=0;i<DEFS.length;i++){
+      var k = DEFS[i].k, cc = unitCost(k);
+      var on = (k===ARMY.kind) ? ' on' : '';
+      var afford = gold >= cc.gold ? '' : ' dim';
+      rows += '<div class="aRow'+on+afford+'" data-k="'+k+'">'
+        + '<span class="aNm">'+DEFS[i].n+'</span>'
+        + '<span class="aCt">عندك '+ar(c[k])+'</span>'
+        + '<span class="aCo">'+ar(cc.gold)+' دهب</span>'
+        + '</div>';
+    }
+    el('armyRows').innerHTML = rows;
+    var cc = unitCost(ARMY.kind), total = cc.gold * ARMY.qty;
+    el('armyGold').textContent = ar(gold);
+    el('armyTotal').textContent = ar(total) + ' دهب';
+    el('armyQty').textContent = ar(ARMY.qty);
+    el('armyCnt').textContent = ar(tot);
+    el('armyHint').textContent = barrackBld() ? (total > gold ? 'الذهب مش كافي — بيع محصول من السوق' : 'الجنود بينزلوا عند الثكنة جوه الحوش')
+                                               : 'ابنِ ثكنة الأول من البار';
+    var bs = el('armyRows').children;
+    for(var j=0;j<bs.length;j++){
+      bs[j].addEventListener('click', function(e){
+        e.stopPropagation();
+        ARMY.kind = this.getAttribute('data-k'); draw(); toast('هتجنّد ' + nm(ARMY.kind));
+      });
+    }
+  }
+  function open(){ ARMY.open = true; draw(); el('armyScr').classList.add('on'); }
+  function close(){ ARMY.open = false; el('armyScr').classList.remove('on'); }
+
+  /* ---------- زر الجيش ---------- */
+  var b = document.createElement('button');
+  b.id = 'armyBtn'; b.textContent = 'الجيش'; b.setAttribute('aria-label','الجيش');
+  document.body.appendChild(b);
+  b.addEventListener('click', function(e){ e.stopPropagation(); open(); });
+
+  /* ---------- لوحة الجيش ---------- */
+  var sc = document.createElement('div');
+  sc.id = 'armyScr'; sc.className = 'scr sheet';
+  sc.innerHTML = '<div class="panel sheetPanel armyPanel">'
+    + '<div class="orn"><i></i><b>الجيش</b><i></i></div>'
+    + '<div class="aTop"><span>الدهب المتاح</span><b id="armyGold">٠</b><span>عدد الجيش</span><b id="armyCnt">٠</b></div>'
+    + '<div id="armyRows" class="aRows"></div>'
+    + '<div class="aQty"><span>العدد</span>'
+    +   '<button class="qbtn" id="armyMinus">−</button>'
+    +   '<b id="armyQty">١</b>'
+    +   '<button class="qbtn" id="armyPlus">+</button>'
+    +   '<span>التكلفة</span><b id="armyTotal">٠</b></div>'
+    + '<div class="aHint" id="armyHint"></div>'
+    + '<button class="big" id="armyGo">جنّد</button>'
+    + '<button class="ghost wide" id="armySouq">افتح السوق عشان الدهب</button>'
+    + '<button class="ghost wide" id="armyClose">تمام</button>'
+    + '</div>';
+  document.body.appendChild(sc);
+  sc.addEventListener('click', function(e){ if(e.target === sc) close(); });
+  el('armyMinus').addEventListener('click', function(e){ e.stopPropagation(); ARMY.qty = Math.max(1, ARMY.qty-1); draw(); });
+  el('armyPlus').addEventListener('click', function(e){ e.stopPropagation(); ARMY.qty = Math.min(20, ARMY.qty+1); draw(); });
+  el('armyGo').addEventListener('click', function(e){ e.stopPropagation(); hire(); });
+  el('armySouq').addEventListener('click', function(e){ e.stopPropagation(); close(); openSouq(); });
+  el('armyClose').addEventListener('click', function(e){ e.stopPropagation(); close(); });
+
+  /* ---------- الشرح ---------- */
+  var STEPS = [
+    { t:'ابنِ ثكنة الأول من البار اللي تحت', el:'#bar' },
+    { t:'افتح «الجيش» وجنّد جنودك', el:'#armyBtn' },
+    { t:'حدّد الجنود: دوسة على الجندي، أو اضغط مطوّل على الأرض واسحب مربع', el:null },
+    { t:'دوس على الأرض = أمر تحرك. دوس على عدو = أمر هجوم', el:null },
+    { t:'«مطاردة» تخرج الفرسان بس ورا العدو وترجع لوحدها', el:'#ordBar' },
+    { t:'اصمد ضد الموجات — الخسارة بموت الوالي بس', el:null }
+  ];
+  var tut = { i:0, on:false };
+  var box = document.createElement('div');
+  box.id = 'tutScr';
+  box.innerHTML = '<div id="tutRing"></div>'
+    + '<div id="tutCard"><div id="tutNum"></div><div id="tutTxt"></div>'
+    + '<div class="tutBtns"><button id="tutSkip" class="ghost">تخطّي</button>'
+    + '<button id="tutNext" class="big">التالي</button></div></div>';
+  document.body.appendChild(box);
+
+  var help = document.createElement('button');
+  help.id = 'helpBtn'; help.textContent = '؟'; help.setAttribute('aria-label','شرح اللعبة');
+  document.body.appendChild(help);
+  help.addEventListener('click', function(e){ e.stopPropagation(); tutShow(0); });
+
+  function tutShow(i){
+    tut.on = true; tut.i = i;
+    box.classList.add('on');
+    var s = STEPS[i];
+    var ring = el('tutRing');
+    var r = null;
+    if(s.el){ var t = document.querySelector(s.el); if(t) r = t.getBoundingClientRect(); }
+    if(r && r.width > 4){
+      var pad = 6;
+      ring.style.display = 'block';
+      ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+      ring.style.width = (r.width + pad*2) + 'px'; ring.style.height = (r.height + pad*2) + 'px';
+    } else { ring.style.display = 'none'; }
+    el('tutNum').textContent = 'خطوة ' + ar(i+1) + ' من ' + ar(STEPS.length);
+    el('tutTxt').textContent = s.t;
+    el('tutNext').textContent = (i >= STEPS.length-1) ? 'تمام، يلا نلعب' : 'التالي';
+    el('tutCard').style.top = (r && r.top > H*0.45) ? 'auto' : '';
+    el('tutCard').style.bottom = (r && r.top > H*0.45) ? (H - r.top + 18) + 'px' : '';
+  }
+  function tutHide(permanent){
+    tut.on = false; box.classList.remove('on');
+    if(permanent){ try{ localStorage.setItem('qalaa_tut','1'); }catch(e){} }
+  }
+  el('tutNext').addEventListener('click', function(e){ e.stopPropagation();
+    if(tut.i >= STEPS.length-1) tutHide(true); else tutShow(tut.i+1); });
+  el('tutSkip').addEventListener('click', function(e){ e.stopPropagation(); tutHide(true); });
+
+  window.__army = { open:open, hire:hire, draw:draw, tut:tutShow, counts:counts, rally:rally };
+
+  /* أول مرة: بعد «يلا نبدأ» */
+  var ig = el('introGo');
+  if(ig) ig.addEventListener('click', function(){
+    var done = false; try{ done = localStorage.getItem('qalaa_tut') === '1'; }catch(e){}
+    if(!done) setTimeout(function(){ tutShow(0); }, 350);
+  });
+})();
+
 </script>
-<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }).catch(function(){});
+  });
+}
+</script>
 </body>
-                 </html>
+</html>
