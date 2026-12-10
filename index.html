@@ -129,6 +129,11 @@
     background:rgba(60,44,30,.9);border:1.5px solid rgba(227,180,78,.35)}
   .ghost:active{transform:scale(.97)}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c8913f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="8-icon-192.png">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -4855,5 +4860,6 @@ window.__iso = {
   }
 };
 </script>
+<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
                  </html>
